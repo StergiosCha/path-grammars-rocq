@@ -157,8 +157,7 @@ Definition realisable (c : cat) (w : list terminal) (X : list ssym) : Prop :=
 Lemma flat_to_epg : forall c w, gder c w -> forall X, realisable c w X.
 Proof.
   intros c w H; induction H; intros X; simpl in *.
-  - exists (Leaf a). rewrite <- (app_nil_r [a]).
-    eapply d_rw2; [eassumption | apply d_refl].
+  - exists (Leaf a). eapply d_rw2; [eassumption | apply d_refl].
   - destruct (IHgder1 (SNT B :: X)) as [t1 K1].
     destruct (IHgder2 []) as [t2 K2].
     exists (Node t1 t2). eapply d_rw1; [eassumption |].
@@ -209,16 +208,16 @@ Definition pending (c : item) : list cat :=
   | (X, FT _) => map scat X
   end.
 
-Lemma gders_one : forall c w, gders [c] w -> gder c w.
-Proof.
-  intros c w H. inversion H; subst. inversion H4; subst.
-  rewrite app_nil_r. assumption.
-Qed.
-
 Lemma gders_inv : forall c cs w, gders (c :: cs) w ->
   exists w1 w2, w = w1 ++ w2 /\ gder c w1 /\ gders cs w2.
 Proof.
   intros c cs w H. inversion H; subst. eauto.
+Qed.
+
+Lemma gders_one : forall c w, gders [c] w -> gder c w.
+Proof.
+  intros c w H. destruct (gders_inv _ _ _ H) as [w1 [w2 [E [H1 H2]]]].
+  inversion H2; subst. rewrite app_nil_r. exact H1.
 Qed.
 
 Lemma sub_der : forall f s t,
@@ -335,7 +334,7 @@ Lemma tder_to_epg : forall c w t,
   tder c w t -> forall X, derives (X, tfocus c) w (X, FT t).
 Proof.
   intros c w t H; induction H; intros X; simpl in *.
-  - rewrite <- (app_nil_r [a]). eapply d_rw2; [eassumption | apply d_refl].
+  - eapply d_rw2; [eassumption | apply d_refl].
   - eapply d_rw1; [eassumption |].
     eapply derives_trans; [apply IHtder1 |].
     rewrite <- (app_nil_r w2). eapply d_rw3; [apply IHtder2 | apply d_refl].
@@ -407,8 +406,8 @@ Proof.
   - exact Hc.
   - (* RW1 *)
     destruct (IHderives w T Hc) as [w1 [w2 [tC [E [HC Hf]]]]].
-    inversion Hf; subst.
-    exists (w1 ++ w0), w3, (Node tC tB). repeat split.
+    inversion Hf as [| ? ? ? wB wX tB ? HB HfX | |]; subst.
+    exists (w1 ++ wB), wX, (Node tC tB). repeat split.
     + rewrite E. apply app_assoc.
     + eapply t_bin; eauto.
     + assumption.
@@ -431,15 +430,15 @@ Proof.
     + assumption.
   - (* RW5a *)
     destruct (IHderives w T Hc) as [w1 [w2 [tC [E [HC Hf]]]]].
-    inversion Hf; subst.
-    exists (w1 ++ w0), w3, (Node tC tB). repeat split.
+    inversion Hf as [| | ? ? ? ? ? wB wX tB ? HB HfX |]; subst.
+    exists (w1 ++ wB), wX, (Node tC tB). repeat split.
     + rewrite E. apply app_assoc.
     + eapply t_sa; eauto.
     + assumption.
   - (* RW5b *)
     destruct (IHderives w T Hc) as [w1 [w2 [tC [E [HC Hf]]]]].
-    inversion Hf; subst.
-    exists (w1 ++ w0), w3, (Node tC tB). repeat split.
+    inversion Hf as [| ? ? ? wB wX tB ? HB HfX | |]; subst.
+    exists (w1 ++ wB), wX, (Node tC tB). repeat split.
     + rewrite E. apply app_assoc.
     + eapply t_sb; eauto.
     + assumption.
@@ -449,8 +448,8 @@ Proof.
     + apply (IHderives w T Hc).
   - (* RW7 *)
     destruct (IHderives w T Hc) as [w1 [w2 [tB [E [HB Hf]]]]].
-    inversion Hf; subst.
-    exists (w1 ++ w0), w3, (Node tB (LinkT tL)). repeat split.
+    inversion Hf as [| | | ? ? ? ? wL wX tL ? HL HfX]; subst.
+    exists (w1 ++ wL), wX, (Node tB (LinkT tL)). repeat split.
     + rewrite E. apply app_assoc.
     + eapply t_link; eauto.
     + assumption.

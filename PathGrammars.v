@@ -1,5 +1,5 @@
 (* ===================================================================== *)
-(*  Path Grammars: mechanised weak and strong equivalence with CFGs      *)
+(*  Path Grammars: mechanised weak and structural equivalence with CFGs  *)
 (*                                                                       *)
 (*  Checked with Coq 8.18 (coqc PathGrammars.v).                         *)
 (* ===================================================================== *)
@@ -101,8 +101,7 @@ Lemma cfg_to_path : forall A w t,
   cfg_der A w t -> forall X, derives (X, FNT A) w (X, FT t).
 Proof.
   intros A w t H; induction H; intros X.
-  - rewrite <- (app_nil_r [a]). simpl.
-    eapply d_rw2; [exact H | apply d_refl].
+  - eapply d_rw2; [exact H | apply d_refl].
   - eapply d_rw1; [exact H |].
     apply derives_trans with (c2 := (B :: X, FT t1)).
     + apply IHcfg_der1.
@@ -142,8 +141,8 @@ Proof.
   - exact Hc.
   - (* RW1 *)
     destruct (IHderives w T Hc) as [w1 [w2 [tC [ts [Hw [HC [Hs HT]]]]]]].
-    inversion Hs; subst.
-    exists (w1 ++ w0), w3, (Node tC t), ts0.
+    inversion Hs as [| ? ? wB wX tB tsX HB HsX]; subst.
+    exists (w1 ++ wB), wX, (Node tC tB), tsX.
     repeat split.
     + rewrite Hw. apply app_assoc.
     + eapply c_bin; eauto.
@@ -173,8 +172,8 @@ Proof.
   inversion Hn; subst. rewrite !app_nil_r in *. simpl. subst. exact HA.
 Qed.
 
-(* Path grammar/CFG correspondence (strong form): the items reachable from  [] : A  with an
-   empty final stack are exactly the derivation trees of G_P, and the
+(* Path grammar/CFG correspondence (structural form): the items reachable from  [] : A  with an
+   empty final stack are exactly the unlabelled derivation trees of G_P, and the
    emitted string is their yield (words are emitted in surface order). *)
 Theorem path_cfg_equivalence : forall A w t,
   derives ([], FNT A) w ([], FT t) <-> cfg_der A w t.

@@ -2,10 +2,9 @@
 (*  Stacked-Slash Path Grammars                                          *)
 (*                                                                       *)
 (*  A slashed category carries a stack of pending fillers, each with its *)
-(*  term.  Binary rules fix the routing of the filler stack (path, def   *)
+(*  term.  Binary rules fix the routing of the filler stack (path, def,  *)
 (*  split-def or split-path), fronting licences may change the category, *)
-(*  and gap sites                                                         *)
-(*  say which categories may host the gap of which filler.               *)
+(*  and gap sites say which categories may host the gap of which filler. *)
 (*                                                                       *)
 (*  Checked with Coq 8.18:                                               *)
 (*    coqc ExtendedPathGrammars.v                                        *)
@@ -409,7 +408,7 @@ Proof.
       repeat (destruct Hp as [Hp | Hp]; [try discriminate | ]); try contradiction.
     injection Hp as E1 E2. subst.
     intros X gm Hg. apply map_fst_nil in Hg. subst.
-    exists (Leaf a). rewrite <- (app_nil_r [a]). eapply d_rw2; [eassumption | apply d_refl].
+    exists (Leaf a). eapply d_rw2; [eassumption | apply d_refl].
   - (* A[] -> epsilon *)
     apply in_natural_inv in H.
     destruct H as [H | [[B [D H]] | [r [Hr Hp]]]]; try discriminate.
@@ -546,7 +545,7 @@ Lemma tder_to_ssg : forall A g w t,
   tder A g w t -> forall X, derives (X, FCat A g) w (X, FT t).
 Proof.
   intros A g w t H; induction H; intros X.
-  - rewrite <- (app_nil_r [a]). eapply d_rw2; [eassumption | apply d_refl].
+  - eapply d_rw2; [eassumption | apply d_refl].
   - eapply d_path; [eassumption |].
     eapply derives_trans; [apply IHtder1 |].
     rewrite <- (app_nil_r w2). eapply d_rw3; [apply IHtder2 | apply d_refl].
@@ -603,29 +602,29 @@ Proof.
   - exact Hc.
   - (* path *)
     destruct (IHderives w T Hc) as [w1 [w2 [tC [E [HC Hf]]]]].
-    inversion Hf; subst.
-    exists (w1 ++ w0), w3, (Node tC tB). repeat split.
+    inversion Hf as [| ? ? ? ? wB wX tB ? HB HfX |]; subst.
+    exists (w1 ++ wB), wX, (Node tC tB). repeat split.
     + rewrite E. apply app_assoc.
     + eapply t_path; eauto.
     + assumption.
   - (* def *)
     destruct (IHderives w T Hc) as [w1 [w2 [tC [E [HC Hf]]]]].
-    inversion Hf; subst.
-    exists (w1 ++ w0), w3, (Node tC tB). repeat split.
+    inversion Hf as [| ? ? ? ? wB wX tB ? HB HfX |]; subst.
+    exists (w1 ++ wB), wX, (Node tC tB). repeat split.
     + rewrite E. apply app_assoc.
     + eapply t_def; eauto.
     + assumption.
   - (* split *)
     destruct (IHderives w T Hc) as [w1 [w2 [tC [E [HC Hf]]]]].
-    inversion Hf; subst.
-    exists (w1 ++ w0), w3, (Node tC tB). repeat split.
+    inversion Hf as [| ? ? ? ? wB wX tB ? HB HfX |]; subst.
+    exists (w1 ++ wB), wX, (Node tC tB). repeat split.
     + rewrite E. apply app_assoc.
     + eapply t_split; eauto.
     + assumption.
   - (* split-path *)
     destruct (IHderives w T Hc) as [w1 [w2 [tC [E [HC Hf]]]]].
-    inversion Hf; subst.
-    exists (w1 ++ w0), w3, (Node tC tB). repeat split.
+    inversion Hf as [| ? ? ? ? wB wX tB ? HB HfX |]; subst.
+    exists (w1 ++ wB), wX, (Node tC tB). repeat split.
     + rewrite E. apply app_assoc.
     + eapply t_splitp; eauto.
     + assumption.
@@ -649,8 +648,8 @@ Proof.
     + apply (IHderives w T Hc).
   - (* RW7 *)
     destruct (IHderives w T Hc) as [w1 [w2 [tB [E [HB Hf]]]]].
-    inversion Hf; subst.
-    exists (w1 ++ w0), w3, (Node tB (LinkT tL)). repeat split.
+    inversion Hf as [| | ? ? ? ? wL wX tL ? HL HfX]; subst.
+    exists (w1 ++ wL), wX, (Node tB (LinkT tL)). repeat split.
     + rewrite E. apply app_assoc.
     + eapply t_link; eauto.
     + assumption.
@@ -1230,7 +1229,8 @@ Qed.
 
 (* The same at the level of the rewrite semantics: an extended path
    grammar and its encoding have the same derivations, item for item at
-   the top level, with the same strings and terms. *)
+   the top level, with the same strings and terms, for both plain and
+   slashed start categories. *)
 Theorem epg_embedding : forall A w t,
   ExtendedPathGrammars.derives terminal nonterminal ER
     ([], ExtendedPathGrammars.FNT _ _ A) w ([], ExtendedPathGrammars.FT _ _ t)
@@ -1239,6 +1239,19 @@ Proof.
   intros A w t.
   rewrite (ExtendedPathGrammars.epg_tree_characterisation _ _ ER
              (ExtendedPathGrammars.TN _ _ A)).
+  rewrite ssg_tree_characterisation.
+  apply (epg_embedding_trees A w t).
+Qed.
+
+Theorem epg_embedding_slashed : forall A D al w t,
+  ExtendedPathGrammars.derives terminal nonterminal ER
+    ([], ExtendedPathGrammars.FSlash _ _ A D al) w ([], ExtendedPathGrammars.FT _ _ t)
+  <-> derives terminal N2 embed
+        ([], FCat _ _ (A, true) [((D, false), al)]) w ([], FT _ _ t).
+Proof.
+  intros A D al w t.
+  rewrite (ExtendedPathGrammars.epg_tree_characterisation _ _ ER
+             (ExtendedPathGrammars.TS _ _ A D al)).
   rewrite ssg_tree_characterisation.
   apply (epg_embedding_trees A w t).
 Qed.

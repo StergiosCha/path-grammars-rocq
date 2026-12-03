@@ -21,7 +21,7 @@ Five files, using only the standard library:
   - `tder_nonempty` and `ssg_epsilon_free`: fillers are non-empty and the languages are ε-free.
   - `linear_context`: the term built for A/γ is a context with one hole per pending filler, independent of the fillers, and each filler is placed exactly once.
   - `ssg_machine_equivalence` and `ssg_nested_item_completion`: the flattened stack machine and incrementality, including nested sub-derivations.
-  - `epg_embedding`, `epg_embedding_trees` and `epg_embedding_language`: the translation of each Extended Path Grammar uses at most one pending filler per category and preserves and reflects its strings and terms.
+  - `epg_embedding`, `epg_embedding_slashed`, `epg_embedding_trees` and `epg_embedding_language`: the translation of each Extended Path Grammar uses at most one pending filler per category and preserves and reflects its strings and terms.
 - `CrossSerial.v`: the verbal-complex grammar VC.
   - `vc_language`: its language is exactly { w w′ | w a non-empty string over a, b }, where w′ replaces a by c and b by d.
   - `vc_unique_term`, `vc_alignment` and `vc_alignment_single`: each string has exactly one term, a left-branching sequence of predicate–argument pairs in which the k-th noun phrase is the argument of the k-th verb.
@@ -42,3 +42,7 @@ Not mechanised:
 - the final step of the doubling result: from the failure of ultimate periodicity, via the semilinearity of multiple context-free languages, to {a^(2ⁿ)} not being an MCFL;
 - the cited results (parsing complexity of linear indexed grammars, their equivalence with TAG, CCG and Head Grammar, mildly context-sensitive properties);
 - the standard link between the rewriting definitions of CFGs and LIGs and the tree-based predicates used here.
+
+## Relation to the archived release
+
+The manuscripts cite release v2.1 (https://doi.org/10.5281/zenodo.24476395), kept unchanged in `release/path-grammars-rocq-v2.1/`. This directory has since moved ahead of it: the proofs are tidied and `epg_embedding_slashed` is new. The statements of all theorems in v2.1 are unchanged. Cite these additions only after a new Zenodo release.

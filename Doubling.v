@@ -3,7 +3,9 @@
 (*  a four-rule extended path grammar accepts a r^n, and the term built  *)
 (*  for a r^n has an expanded yield with exactly 2^n occurrences of a.   *)
 (*                                                                       *)
-(*  Checked with Coq 8.18 (coqc ExtendedPathGrammars.v Doubling.v).      *)
+(*  Checked with Coq 8.18:                                               *)
+(*    coqc ExtendedPathGrammars.v                                        *)
+(*    coqc -Q . "" Doubling.v                                            *)
 (* ===================================================================== *)
 
 Require Import List Lia Arith.
@@ -162,6 +164,7 @@ Proof.
     apply (epg_tree_characterisation dt dn RD (TN dt dn dS)) in H.
     exists (ta :: rep tr n), t. split; [exact H | exact (doubling_terms n t H)].
 Qed.
+
 Theorem not_ultimately_periodic :
   ~ exists N p, 0 < p /\ forall m, N <= m ->
     (projected_count m <-> projected_count (m + p)).
